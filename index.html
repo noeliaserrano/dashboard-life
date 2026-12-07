@@ -415,7 +415,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
 <!-- ================= AJUSTES ================= -->
 <section class="view" data-view="ajustes" hidden>
   <div class="top"><div><button class="btn ghost sm" type="button" data-go="inicio">‹ Volver</button><h1>Ajustes</h1></div></div>
-  <p class="xs muted" style="text-align:right">Versión 2026-12-07 · 1</p>
+  <p class="xs muted" style="text-align:right">Versión 2026-12-07 · 2</p>
   <div class="card" id="cloudCard"></div>
   <div class="card">
     <div class="card-h">Secciones que uso</div>
@@ -769,16 +769,22 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
       rest.forEach((st) => {
         st.dur = durOf(st);
         if (st.pinned && st.day && st.day >= from) return;
+        // Un bloque de un plan importado que se quedó sin hacer va al primer hueco libre, no al final.
+        const missed = !!(p.imported && st.fixed && st.day && st.day < from);
         st.pinned = false; st.day = null; st.start = null; delete st.fixed;
-        queue.push({ p, st, earliest });
+        queue.push({ p, st, earliest: missed ? from : earliest, missed });
       });
     });
+    // En planes importados, el tope diario es el que tú misma te pusiste en el plan (si es mayor que el de Ajustes).
+    const impMax = { work: 0, free: 0 }, impLoad = {};
+    open.forEach((p) => { if (p.imported) p.steps.forEach((st) => { if (st.fixed && st.day) impLoad[st.day] = (impLoad[st.day] || 0) + durOf(st); }); });
+    Object.keys(impLoad).forEach((d) => { const k = workOn(d) ? "work" : "free"; impMax[k] = Math.max(impMax[k], impLoad[d]); });
     const horizon = open[open.length - 1].due;
     const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
     for (let d = from; d <= horizon; d = addDays(d, 1)) {
       let iv = freeIntervals(d).map((x) => x.slice());
       if (d === t) iv = iv.map(([a, z]) => [Math.max(a, Math.ceil((nowMin + 10) / 15) * 15), z]).filter(([a, z]) => z - a >= 15);
-      let cap = capOf(d), placed = 0;
+      let cap = capOf(d) ? Math.max(capOf(d), Math.min(workOn(d) ? impMax.work : impMax.free, 7 * 60)) : 0, placed = 0;
       if (d === t) open.forEach((p) => p.steps.forEach((st) => { if (st.done && st.doneAt === t) cap -= durOf(st); }));
       const put = (st) => {
         const dur = durOf(st);
@@ -795,7 +801,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
         iv = iv.flatMap(([x, y]) => z <= x || a >= y ? [[x, y]] : [[x, a], [z, y]]).filter(([x, y]) => y - x >= 15); } }));
       open.forEach((p) => p.steps.forEach((st) => { if (!st.done && st.pinned && st.day === d && !st.fixed) put(st); }));
       while (cap >= 15 && iv.length) {
-        const q = queue.find((x) => !x.st.day && x.earliest <= d && d <= x.p.due);
+        const q = queue.find((x) => !x.st.day && x.earliest <= d && d <= x.p.due && !(x.missed && awayDay(d) && d < x.p.due));
         if (!q) break;
         const dur = durOf(q.st), fits = iv.some(([a, z]) => z - a >= dur);
         if ((dur > cap || !fits) && placed > 0) break;
