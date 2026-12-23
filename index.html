@@ -427,7 +427,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
 <!-- ================= AJUSTES ================= -->
 <section class="view" data-view="ajustes" hidden>
   <div class="top"><div><button class="btn ghost sm" type="button" data-go="inicio">‹ Volver</button><h1>Ajustes</h1></div></div>
-  <p class="xs muted" style="text-align:right"><span id="appVer">Versión 2026-12-23 · 4</span></p>
+  <p class="xs muted" style="text-align:right"><span id="appVer">Versión 2026-12-23 · 5</span></p>
   <div class="card" id="cloudCard"></div>
   <div class="card">
     <div class="card-h">Secciones que uso</div>
@@ -1705,11 +1705,13 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
     const n = Math.round((parse(d) - parse(sh.start)) / 86400000), L = sh.pattern.length;
     return sh.pattern[((n % L) + L) % L];
   }
-  let tYM = ymOf(today()), tSel = today(), tAdd = null, tPart = "m";
+  let tYM = ymOf(today()), tSel = today(), tAdd = null, tPart = "m", tDraft = {};
+  document.addEventListener("input", (e) => { if (/^ta(Title|Time|Extra|To)$/.test(e.target.id)) tDraft[e.target.id] = e.target.value; });
   const cellTxt = (e) => e.kind === "juicio" ? e.title + (e.allDay ? "" : " " + hm(toMin(e.start))) : e.title;
   const partTxt = (e) => (e.to ? "Del " + fmt(e.date) + " al " + fmt(e.to) + " · " : "") + (e.allDay ? "Todo el día" : e.part === "t" ? "Tarde" : e.part === "m" ? "Mañana" : hm(toMin(e.start)));
   function renderTurnos() {
     if (!shiftsOn()) return;
+    if (!tAdd) tDraft = {};
     const sh = SH(), t = today(), ty = shiftOf(t);
     $("tToday").textContent = "Hoy: " + SHIFT[ty].name + (sh.hours[ty] ? " · " + hm(toMin(sh.hours[ty][0])) + "–" + hm(toMin(sh.hours[ty][1])) : "");
     const [y, mo] = tYM.split("-").map(Number);
@@ -1747,8 +1749,11 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
         (tAdd === "juicio" ? '<label class="photo-pick">Foto de la citación (opcional)<input type="file" id="taFiles" accept="image/*" multiple></label>' : "") +
         '<div class="chips"><button class="btn dark sm" type="button" id="taSave">Guardar</button><button class="btn sm" type="button" id="taCancel">Cancelar</button></div>';
     } else h += '<div class="chips"><button class="btn sm" type="button" data-tadd="juicio">+ Juicio</button><button class="btn sm" type="button" data-tadd="carrera">+ Carrera</button><button class="btn sm" type="button" data-tadd="nota">+ Nota</button></div>';
-    $("tDay").innerHTML = h;
-    fillThumbs($("tDay"));
+    if (!(tAdd && $("tDay").contains(document.activeElement) && $("taSave"))) {
+      $("tDay").innerHTML = h;
+      Object.entries(tDraft).forEach(([id, v]) => { const i = $(id); if (i && v && i.type !== "file") i.value = v; });
+      fillThumbs($("tDay"));
+    }
     // contadores del año
     const yr = tYM.slice(0, 4), overs = Object.entries(sh.over).filter(([d]) => d.startsWith(yr));
     const vac = overs.filter(([, v]) => v === "V").length, ap = overs.filter(([, v]) => v === "AP").length;
@@ -1771,10 +1776,10 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
     if (el.id === "prefShifts") { if (!state.shifts) state.shifts = defaultShifts(); state.shifts.on = !state.shifts.on; shiftChanged(); if (state.shifts.on) toast("Turnos activados. Revisa tu ciclo en la pestaña Turnos."); return; }
     if (el.id === "tPrev" || el.id === "tNext") { tYM = addMonths(tYM, el.id === "tPrev" ? -1 : 1); tSel = tYM === ymOf(today()) ? today() : tYM + "-01"; tAdd = null; renderTurnos(); return; }
     if (ds.tpart) { tPart = ds.tpart; document.querySelectorAll("[data-tpart]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tpart === tPart)); return; }
-    if (ds.tpick) { tSel = ds.tpick; tAdd = null; delArmed = null; renderTurnos(); return; }
+    if (ds.tpick) { tSel = ds.tpick; tAdd = null; tDraft = {}; delArmed = null; renderTurnos(); return; }
     if (ds.tset != null) { if (ds.tset) SH().over[tSel] = ds.tset; else delete SH().over[tSel]; shiftChanged(); return; }
-    if (ds.tadd) { tAdd = ds.tadd; renderTurnos(); setTimeout(() => $("taTitle") && $("taTitle").focus(), 30); return; }
-    if (el.id === "taCancel") { tAdd = null; renderTurnos(); return; }
+    if (ds.tadd) { tDraft = {}; tAdd = ds.tadd; renderTurnos(); setTimeout(() => $("taTitle") && $("taTitle").focus(), 30); return; }
+    if (el.id === "taCancel") { tDraft = {}; tAdd = null; renderTurnos(); return; }
     if (el.id === "taSave" && tAdd === "nota") { const tx = $("taTitle").value.trim(); if (!tx) { $("taTitle").focus(); return; }
       const hr = $("taTime").value, to = $("taTo").value > tSel ? $("taTo").value : null;
       state.events.push({ id: uid(), title: cap1(tx), date: tSel, to, start: hr || "00:00", end: hr ? hhmm(Math.min(toMin(hr) + 60, 1439)) : "23:59", allDay: !hr, weekly: false, until: null, kind: "nota" });
@@ -2362,6 +2367,12 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
     }).catch(() => {}); };
   checkUpdate();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdate(); });
+  // iPhone: con el teclado abierto, el primer toque en un botón solo cierra el teclado y mueve la pantalla.
+  // Evitamos que el botón le quite el foco al campo, así el toque cuenta a la primera.
+  document.addEventListener("pointerdown", (e) => {
+    const a = document.activeElement, b = e.target.closest("button");
+    if (b && a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "file") e.preventDefault();
+  });
   let lastDay = today();
   const refresh = () => { if (today() !== lastDay) { lastDay = today(); selDay = lastDay; render(); } };
   setInterval(refresh, 60000);
