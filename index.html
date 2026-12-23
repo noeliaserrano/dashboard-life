@@ -211,6 +211,9 @@ nav.tabs a[aria-current="page"] { color: var(--ink); background: var(--soft); }
 .badge { display: inline-block; vertical-align: 1px; margin-left: 3px; min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 10px; line-height: 16px; }
 .badge.warn { background: var(--over); }
 .badge:empty { display: none; }
+.simple .nosimple { display: none !important; }
+body:not(.simple) .onlysimple { display: none !important; }
+.simple nav.tabs [data-tab="turnos"] { order: -1; }
 .fab { position: fixed; z-index: 21; right: max(16px, calc(env(safe-area-inset-right, 0px) + 16px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   background: var(--ink); color: #fff; border: 0; border-radius: 18px; padding: 13px 18px; font-weight: 800; font-size: 14px; box-shadow: 0 8px 20px rgba(43,37,64,.3); }
 @media (min-width: 700px) { .fab { right: calc(50% - 320px); } }
@@ -404,7 +407,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
 <!-- ================= TURNOS ================= -->
 <section class="view" data-view="turnos" hidden>
   <div class="top"><div><div class="lbl" id="tToday"></div><h1 id="tMonth">Turnos</h1></div>
-    <div class="monthnav"><button type="button" id="tPrev" aria-label="Mes anterior">‹</button><button type="button" id="tNext" aria-label="Mes siguiente">›</button></div></div>
+    <div class="top-r"><div class="monthnav"><button type="button" id="tPrev" aria-label="Mes anterior">‹</button><button type="button" id="tNext" aria-label="Mes siguiente">›</button></div><button class="icon-btn onlysimple" type="button" data-go="ajustes" aria-label="Ajustes">⚙︎</button></div></div>
   <div class="mlegend" id="tLegend"></div>
   <div class="mgrid shifts" id="tGrid"></div>
   <div class="card" id="tDay"></div>
@@ -415,14 +418,16 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
 <!-- ================= AJUSTES ================= -->
 <section class="view" data-view="ajustes" hidden>
   <div class="top"><div><button class="btn ghost sm" type="button" data-go="inicio">‹ Volver</button><h1>Ajustes</h1></div></div>
-  <p class="xs muted" style="text-align:right">Versión 2026-12-07 · 2</p>
+  <p class="xs muted" style="text-align:right">Versión 2026-12-23 · 1</p>
   <div class="card" id="cloudCard"></div>
   <div class="card">
     <div class="card-h">Secciones que uso</div>
-    <div class="chips"><button type="button" class="chip" id="prefStudy" aria-pressed="true">Estudio</button><button type="button" class="chip" id="prefShifts" aria-pressed="false">Trabajo a turnos</button></div>
-    <p class="xs muted">Si no estudias, quita Estudio del menú. Si trabajas a turnos, activa Turnos: tu ciclo sustituye al horario fijo. Cada perfil tiene su propia configuración.</p>
+    <div class="chips"><button type="button" class="chip" id="prefSimple" aria-pressed="false">Modo sencillo: solo Turnos y Casa</button></div>
+    <div class="chips nosimple"><button type="button" class="chip" id="prefStudy" aria-pressed="true">Estudio</button><button type="button" class="chip" id="prefShifts" aria-pressed="false">Trabajo a turnos</button></div>
+    <p class="xs muted onlysimple">La app se abre en Turnos y solo enseña Turnos y Casa. Quítalo para ver todo.</p>
+    <p class="xs muted nosimple">Si no estudias, quita Estudio del menú. Si trabajas a turnos, activa Turnos: tu ciclo sustituye al horario fijo. Cada perfil tiene su propia configuración.</p>
   </div>
-  <div class="card">
+  <div class="card nosimple">
     <div class="card-h">Trabajo</div>
     <div class="daypick" id="sWorkDays"></div>
     <div class="g2"><label class="field">Entrada<input type="time" id="sWorkStart"></label><label class="field">Salida<input type="time" id="sWorkEnd"></label></div>
@@ -430,7 +435,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
       <div class="g2"><label class="field">Salida ese día<input type="time" id="sShortEnd"></label></div>
       <p class="xs muted">Para una víspera suelta, márcala en Agenda.</p></div>
   </div>
-  <div class="card">
+  <div class="card nosimple">
     <div class="card-h">Paseo con el perro</div>
     <div class="g2"><label class="field">Nombre<input type="text" id="sDogName"></label><label class="field">Duración (mín. 60)<input type="number" id="sDogMin" min="60" step="15"></label></div>
     <div class="chips"><button type="button" class="chip" data-dogmode="auto">Al salir del trabajo</button><button type="button" class="chip" data-dogmode="fixed">Hora fija</button></div>
@@ -440,7 +445,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
       <div class="chips"><button type="button" class="chip" data-gymmode="auto">Después del paseo</button><button type="button" class="chip" data-gymmode="fixed">Hora fija</button></div>
       <div class="g2" id="sGymFixed"><label class="field">Hora<input type="time" id="sGymTime"></label></div></div>
   </div>
-  <div class="card">
+  <div class="card nosimple">
     <div class="card-h">Estudio</div>
     <div class="g2"><label class="field">Máx. con trabajo (min)<input type="number" id="sCapWork" min="0" step="15"></label><label class="field">Máx. día libre (min)<input type="number" id="sCapFree" min="0" step="15"></label>
       <label class="field">Nada después de las<input type="time" id="sDayEnd"></label></div>
@@ -826,7 +831,9 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
   const toMin = (t) => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + (m || 0); };
   const hm = (m) => Math.floor(m / 60) + ":" + pad(m % 60);
   const SC = () => state.sched;
-  const shiftsOn = () => !!(state.shifts && state.shifts.on);
+  const SIMPLE_VIEWS = ["turnos", "casa"];
+  const simpleOn = () => { const p = state.prefs || {}; return p.simple != null ? !!p.simple : state.myRole === "B"; };
+  const shiftsOn = () => simpleOn() || !!(state.shifts && state.shifts.on);
   const workOn = (d) => shiftsOn() ? ["M", "T", "N"].includes(shiftOf(d)) : SC().work.days.includes(parse(d).getDay()) && !dayKind(d);
   const isShort = (d) => !shiftsOn() && workOn(d) && (SC().work.shortDays.includes(parse(d).getDay()) || offOn(d).some((o) => o.kind === "short"));
   const awayDay = (d) => (state.events || []).some((e) => e.date === d && (e.kind === "examen" || e.kind === "viaje"));
@@ -1997,9 +2004,10 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
     else if (el.id === "hNameMe" || el.id === "hNameOther") { const r = el.id === "hNameMe" ? me() : other(me()); setName(r, el.value.trim() || (r === "A" ? "Yo" : "Pareja")); save(); $("cBody")._tab = null; renderCasa(); }
   });
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-ctab],[data-cweek],[data-cym],[data-shop],[data-shopdel],[data-recnew],[data-recsave],[data-reccancel],[data-recopen],[data-recshop],[data-recedit],[data-recdel],[data-hpay],[data-hcat],[data-hxdel],[data-hnote],#shopClear,#hSettle,#hFixAdd,#prefStudy");
+    const el = e.target.closest("[data-ctab],[data-cweek],[data-cym],[data-shop],[data-shopdel],[data-recnew],[data-recsave],[data-reccancel],[data-recopen],[data-recshop],[data-recedit],[data-recdel],[data-hpay],[data-hcat],[data-hxdel],[data-hnote],#shopClear,#hSettle,#hFixAdd,#prefStudy,#prefSimple");
     if (!el) return;
     const ds = el.dataset, rerender = () => { $("cBody")._tab = null; renderCasa(); renderHomeToday(); };
+    if (el.id === "prefSimple") { state.prefs = state.prefs || {}; state.prefs.simple = !simpleOn(); save(); render(); route(); return; }
     if (el.id === "prefStudy") { state.prefs = state.prefs || {}; state.prefs.hideStudy = !state.prefs.hideStudy; save(); render(); return; }
     if (ds.ctab) { cTab = ds.ctab; hDel = null; rerender(); return; }
     if (ds.cweek) { cWeek = addDays(cWeek, 7 * +ds.cweek); rerender(); return; }
@@ -2027,10 +2035,14 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
     if (el.id === "hFixAdd") { H().fixed.push(touch({ id: uid(), name: "Comunidad", payer: other(me()) })); save(); rerender(); toast("Añadido «Comunidad». Cámbiale el nombre si no es eso."); return; }
   });
   function applyPrefs() {
-    const hide = !!(state.prefs && state.prefs.hideStudy), sh = shiftsOn();
-    document.querySelector('[data-tab="estudio"]').hidden = hide;
+    const hide = !!(state.prefs && state.prefs.hideStudy), sh = shiftsOn(), simple = simpleOn();
+    document.body.classList.toggle("simple", simple);
+    document.querySelectorAll("nav.tabs [data-tab]").forEach((a) => { a.hidden = simple && !SIMPLE_VIEWS.includes(a.dataset.tab); });
+    if (!simple) document.querySelector('[data-tab="estudio"]').hidden = hide;
     document.querySelector('[data-tab="turnos"]').hidden = !sh;
-    document.querySelector("nav.tabs .in").style.setProperty("--tabs", 5 + (hide ? 0 : 1) + (sh ? 1 : 0));
+    document.querySelector("nav.tabs .in").style.setProperty("--tabs", simple ? 2 : 5 + (hide ? 0 : 1) + (sh ? 1 : 0));
+    if ($("prefSimple")) $("prefSimple").setAttribute("aria-pressed", simple);
+    if (simple && !SIMPLE_VIEWS.includes(location.hash.slice(1)) && location.hash !== "#ajustes") route();
     if ($("prefStudy")) $("prefStudy").setAttribute("aria-pressed", !hide);
     if ($("prefShifts")) $("prefShifts").setAttribute("aria-pressed", sh);
   }
@@ -2290,10 +2302,11 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
   // ---------- páginas ----------
   const VIEWS = ["inicio", "posits", "estudio", "agenda", "dinero", "casa", "turnos", "ajustes"];
   function route() {
-    const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
+    let v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
+    if (simpleOn() && !SIMPLE_VIEWS.includes(v) && v !== "ajustes") { v = "turnos"; if (location.hash !== "#turnos") history.replaceState(null, "", "#turnos"); }
     document.querySelectorAll("[data-view]").forEach((x) => { x.hidden = x.dataset.view !== v; });
     document.querySelectorAll("[data-tab]").forEach((a) => a.setAttribute("aria-current", a.dataset.tab === v ? "page" : "false"));
-    $("fab").hidden = v === "ajustes";
+    $("fab").hidden = v === "ajustes" || simpleOn();
     window.scrollTo(0, 0);
   }
   function go(v) { if ((location.hash.slice(1) || "inicio") === v) route(); else location.hash = v; }
