@@ -225,11 +225,23 @@ dialog .in { padding: 18px; display: grid; gap: 12px; }
 .sample { background: var(--pend-bg); color: var(--pend); border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
 
 /* turnos */
-.mgrid.shifts .mc { color: #2b2540; min-height: 56px; position: relative; }
-.mgrid.shifts .mc .ty { font-size: 11px; font-weight: 800; opacity: .85; }
+.mgrid.shifts { gap: 2px; padding: 4px; }
+.mgrid.shifts .mc { color: #1f1a2e; min-height: 84px; position: relative; border-radius: 6px; display: flex; flex-direction: column; align-items: stretch; justify-content: center; padding: 16px 2px 3px; overflow: hidden; }
+.mgrid.shifts .mc .dn { position: absolute; top: 2px; right: 4px; font-size: 11px; font-weight: 800; }
+.mgrid.shifts .mc .ty { font-size: 13px; font-weight: 700; text-align: center; opacity: .9; }
+.mgrid.shifts .mc.has { justify-content: flex-start; }
+.mgrid.shifts .mc.has .ty { position: absolute; left: 4px; top: 2px; font-size: 10px; font-weight: 800; }
+.mgrid.shifts .mc .ev { display: grid; gap: 2px; text-align: left; }
+.mgrid.shifts .mc .ev span { background: rgba(255,255,255,.82); color: #1f1a2e; border-radius: 3px; padding: 1px 3px; font-size: 9.5px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.mgrid.shifts .mc .ev .juicio { box-shadow: inset 2px 0 0 #6f66c9; }
+.mgrid.shifts .mc .ev .carrera { box-shadow: inset 2px 0 0 #f7941d; }
+.mgrid.shifts .mc.out { opacity: .35; }
+.mgrid.shifts.painting .mc { cursor: crosshair; }
+.ttools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ttools .full { grid-column: 1 / -1; }
 .mgrid.shifts .mc.dark { color: #fff; }
 .mgrid.shifts .mc[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink); background: var(--c); color: inherit; }
-.mgrid.shifts .mc.today { outline: 2px dashed var(--ink); outline-offset: -4px; }
+.mgrid.shifts .mc.today { box-shadow: inset 0 0 0 3px #1f1a2e; }
 .mgrid.shifts .mc .mk { position: absolute; top: 3px; right: 4px; font-size: 9px; font-weight: 900; background: #fff; color: var(--ink); border-radius: 5px; padding: 0 3px; line-height: 13px; }
 .tybtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .tybtns button { border: 0; border-radius: 12px; padding: 10px 4px; font-weight: 800; font-size: 13px; background: var(--c); color: #2b2540; }
@@ -410,6 +422,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
     <div class="top-r"><div class="monthnav"><button type="button" id="tPrev" aria-label="Mes anterior">‹</button><button type="button" id="tNext" aria-label="Mes siguiente">›</button></div><button class="icon-btn onlysimple" type="button" data-go="ajustes" aria-label="Ajustes">⚙︎</button></div></div>
   <div class="mlegend" id="tLegend"></div>
   <div class="mgrid shifts" id="tGrid"></div>
+  <div class="ttools" id="tTools"></div>
   <div class="card" id="tDay"></div>
   <div class="card" id="tCount"></div>
   <details class="card" id="tCfg"><summary class="card-h" style="cursor:pointer">Mi ciclo y horarios</summary><div id="tCfgBody" class="view" style="gap:10px;padding-top:10px"></div></details>
@@ -418,7 +431,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
 <!-- ================= AJUSTES ================= -->
 <section class="view" data-view="ajustes" hidden>
   <div class="top"><div><button class="btn ghost sm" type="button" data-go="inicio">‹ Volver</button><h1>Ajustes</h1></div></div>
-  <p class="xs muted" style="text-align:right">Versión 2026-12-23 · 1</p>
+  <p class="xs muted" style="text-align:right">Versión 2026-12-23 · 2</p>
   <div class="card" id="cloudCard"></div>
   <div class="card">
     <div class="card-h">Secciones que uso</div>
@@ -838,13 +851,13 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
   const isShort = (d) => !shiftsOn() && workOn(d) && (SC().work.shortDays.includes(parse(d).getDay()) || offOn(d).some((o) => o.kind === "short"));
   const awayDay = (d) => (state.events || []).some((e) => e.date === d && (e.kind === "examen" || e.kind === "viaje"));
   const gymOn = (d) => SC().gym.days.includes(parse(d).getDay()) && dayKind(d) !== "rest" && !awayDay(d);
-  const eventsOn = (d) => (state.events || []).filter((ev) => ev.date === d || (ev.weekly && d > ev.date && parse(d).getDay() === parse(ev.date).getDay() && (!ev.until || d <= ev.until)))
+  const eventsOn = (d) => (state.events || []).filter((ev) => ev.date === d || (ev.to && d > ev.date && d <= ev.to) || (ev.weekly && d > ev.date && parse(d).getDay() === parse(ev.date).getDay() && (!ev.until || d <= ev.until)))
     .sort((a, b) => toMin(a.start) - toMin(b.start));
   // Si el paseo o el gimnasio automáticos chocan con una cita, se mueven a después.
   const pushPast = (start, dur, busy) => { let s0 = start, moved = true; while (moved) { moved = false; busy.forEach(([a, z]) => { if (s0 < z && s0 + dur > a) { s0 = z; moved = true; } }); } return s0; };
   function dayBlocks(d) {
     const s = SC(), out = [];
-    const evs = eventsOn(d).map((ev) => ({ t: "event", s: toMin(ev.start), e: Math.max(toMin(ev.end), toMin(ev.start) + 15), title: ev.title, id: ev.id }));
+    const evs = eventsOn(d).filter((ev) => !ev.allDay).map((ev) => ({ t: "event", s: toMin(ev.start), e: Math.max(toMin(ev.end), toMin(ev.start) + 15), title: ev.title, id: ev.id }));
     evs.forEach((b) => out.push(b));
     const busy = evs.map((b) => [b.s, b.e]);
     // los bloques de estudio con hora fija también ocupan: el paseo y el gimnasio se apartan
@@ -1272,7 +1285,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
   function agItems(d) {
     const items = [];
       if (shiftsOn()) { const ty = shiftOf(d); if (ty !== "L") items.push('<div class="agev" style="--c:' + SHIFT[ty].c + '"><span class="c"></span><span>' + SHIFT[ty].name + (SH().hours[ty] ? "<small>" + hm(toMin(SH().hours[ty][0])) + "–" + hm(toMin(SH().hours[ty][1])) + "</small>" : "") + "</span><span></span></div>"); }
-      eventsOn(d).forEach((e) => items.push('<div class="agev" style="--c:' + (e.kind === "juicio" ? "#6f66c9" : e.kind === "carrera" ? "#f7b46f" : "#c6aff0") + '"><span class="c"></span><span>' + (e.part ? "" : hm(toMin(e.start)) + " ") + (e.kind === "juicio" ? "Juicio: " : e.kind === "carrera" ? "Carrera: " : "") + esc(e.title) + ((e.photos || []).length ? " 📎" : "") + "<small>" + (e.part ? (e.part === "m" ? "por la mañana" : "por la tarde") : hm(toMin(e.start)) + "–" + hm(toMin(e.end))) + (e.weekly ? " · cada semana" : "") + '</small></span><button class="x" type="button" data-evdel="' + e.id + '" aria-label="Borrar">' + (delArmed === e.id ? "¿Borrar?" : "✕") + "</button></div>"));
+      eventsOn(d).forEach((e) => items.push('<div class="agev" style="--c:' + (e.kind === "juicio" ? "#6f66c9" : e.kind === "carrera" ? "#f7b46f" : "#c6aff0") + '"><span class="c"></span><span>' + (e.part || e.allDay ? "" : hm(toMin(e.start)) + " ") + (e.kind === "juicio" ? "Juicio: " : e.kind === "carrera" ? "Carrera: " : "") + esc(e.title) + ((e.photos || []).length ? " 📎" : "") + "<small>" + (e.allDay ? "todo el día" : e.part ? (e.part === "m" ? "por la mañana" : "por la tarde") : hm(toMin(e.start)) + "–" + hm(toMin(e.end))) + (e.weekly ? " · cada semana" : "") + '</small></span><button class="x" type="button" data-evdel="' + e.id + '" aria-label="Borrar">' + (delArmed === e.id ? "¿Borrar?" : "✕") + "</button></div>"));
       fixedOn(ymOf(d)).filter((x) => x.date === d).forEach((x) => items.push('<div class="agev" style="--c:#f7b46f"><span class="c"></span><span>' + esc(x.f.name) + " · " + (x.amount ? eur(x.amount) : "sin importe") + "<small>" + (x.paid ? "pagado" : "recibo") + "</small></span><span></span></div>"));
       state.plans.filter((p) => !p.done && p.due === d && !p.hideDue).forEach((p) => items.push('<div class="agev" style="--c:#a8dc96"><span class="c"></span><span>Entrega: ' + esc(p.title) + "<small>" + p.kind + "</small></span><span></span></div>"));
       const k = dayKind(d); if (k || isShort(d)) items.push('<div class="agev" style="--c:#97cbee"><span class="c"></span><span>' + (k === "rest" ? "Descanso" : k === "free" ? "Día libre" : "Jornada reducida") + "<small>" + (isShort(d) ? "sales a las " + hm(toMin(SC().work.shortEnd)) : (offOn(d)[0] || {}).name || "") + "</small></span><span></span></div>");
@@ -1606,6 +1619,8 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
       const d = addDays(today(), i), parts = [];
       const ty = r.types;
       eventsOn(d).forEach((e) => {
+        if (e.allDay) { parts.push(e.title); return; }
+        if (e.kind === "carrera" && e.part && d !== e.date) { parts.push("carrera en " + e.title); return; }
         if (e.kind === "carrera" && e.part) { const pm = e.part === "m" ? "por la mañana" : "por la tarde"; parts.push("carrera en " + e.title + " " + pm); if (ty.carrera) add("ev|" + e.id + "|" + d + "|" + e.part, addDays(d, -1), 21 * 60, "Mañana: carrera en " + e.title + " " + pm); return; }
         const at = hm(toMin(e.start));
         if (e.kind === "juicio") {
@@ -1680,8 +1695,8 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
   // TURNOS · ciclo que se repite (p. ej. M M T T N N S L L L L L) + cambios por día
   // =====================================================================
   const SHIFT = {
-    M: { name: "Mañana", c: "#f6dc6b" }, T: { name: "Tarde", c: "#f7b46f" }, N: { name: "Noche", c: "#6f66c9", dark: true },
-    S: { name: "Saliente", c: "#c9d3e6" }, L: { name: "Libre", c: "#a8dc96" }, V: { name: "Vacaciones", c: "#7fd1c7" }, AP: { name: "Asuntos propios", c: "#f5a6c1" }
+    M: { name: "Mañana", c: "#f7941d", s: "M" }, T: { name: "Tarde", c: "#6cc8f2", s: "T" }, N: { name: "Noche", c: "#e8262d", dark: true, s: "N" },
+    S: { name: "Saliente", c: "#c3e8cb", s: "Sal." }, L: { name: "Libre", c: "#7cc98c", s: "Libre" }, V: { name: "Vacaciones", c: "#4fc3b5", s: "Vac." }, AP: { name: "Asuntos propios", c: "#f5a6c1", s: "AP" }
   };
   function defaultShifts() {
     return { on: false, start: "2026-11-29", pattern: ["M", "M", "T", "T", "N", "N", "S", "L", "L", "L", "L", "L"],
@@ -1694,8 +1709,9 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
     const n = Math.round((parse(d) - parse(sh.start)) / 86400000), L = sh.pattern.length;
     return sh.pattern[((n % L) + L) % L];
   }
-  let tYM = ymOf(today()), tSel = today(), tAdd = null, tPart = "m";
-  const partTxt = (e) => e.part === "t" ? "Tarde" : e.part === "m" ? "Mañana" : hm(toMin(e.start));
+  let tYM = ymOf(today()), tSel = today(), tAdd = null, tPart = "m", tPaint = null;
+  const cellTxt = (e) => e.kind === "juicio" ? e.title + (e.allDay ? "" : " " + hm(toMin(e.start))) : e.title;
+  const partTxt = (e) => (e.to ? "Del " + fmt(e.date) + " al " + fmt(e.to) + " · " : "") + (e.allDay ? "Todo el día" : e.part === "t" ? "Tarde" : e.part === "m" ? "Mañana" : hm(toMin(e.start)));
   function renderTurnos() {
     if (!shiftsOn()) return;
     const sh = SH(), t = today(), ty = shiftOf(t);
@@ -1707,20 +1723,29 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
     const start = monday(tYM + "-01");
     for (let i = 0; i < 42; i++) {
       const d = addDays(start, i); if (i >= 35 && ymOf(d) !== tYM) break;
-      const k = shiftOf(d), evs = eventsOn(d), mk = (evs.some((e) => e.kind === "juicio") ? "J" : "") + (evs.some((e) => e.kind === "carrera") ? "C" : "") + (evs.some((e) => !e.kind) ? "•" : "");
-      g += '<button type="button" class="mc' + (ymOf(d) !== tYM ? " out" : "") + (d === t ? " today" : "") + (SHIFT[k].dark ? " dark" : "") + '" style="--c:' + SHIFT[k].c + ";background:" + SHIFT[k].c + '" data-tpick="' + d + '" aria-pressed="' + (d === tSel) + '" aria-label="' + fmt(d) + ", " + SHIFT[k].name + '">' + parse(d).getDate() + '<span class="ty">' + k + "</span>" + (mk ? '<span class="mk">' + mk + "</span>" : "") + "</button>";
+      const k = shiftOf(d), evs = eventsOn(d);
+      g += '<button type="button" class="mc' + (ymOf(d) !== tYM ? " out" : "") + (d === t ? " today" : "") + (SHIFT[k].dark ? " dark" : "") + (evs.length ? " has" : "") + '" style="--c:' + SHIFT[k].c + ";background:" + SHIFT[k].c + '" data-tpick="' + d + '" aria-pressed="' + (!tPaint && d === tSel) + '" aria-label="' + fmt(d) + ", " + SHIFT[k].name + '"><span class="dn">' + parse(d).getDate() + '</span><span class="ty">' + SHIFT[k].s + "</span>" +
+        (evs.length ? '<span class="ev">' + evs.map((e) => '<span class="' + (e.kind || "nota") + '">' + esc(cellTxt(e)) + "</span>").join("") + "</span>" : "") + "</button>";
     }
     $("tGrid").innerHTML = g;
+    $("tGrid").classList.toggle("painting", !!tPaint);
+    $("tTools").innerHTML = '<button type="button" class="btn sm' + (tPaint ? " dark" : "") + '" id="tPaintBtn">' + (tPaint ? "Terminar" : "Pintar") + '</button><button type="button" class="btn sm" id="tNoteBtn">+ Nota</button><button type="button" class="btn sm" id="tCycBtn">Ciclo</button>' +
+      (tPaint ? '<div class="tybtns full">' + ["M", "T", "N", "S", "L", "V", "AP"].map((x) => '<button type="button" data-tpaint="' + x + '" style="--c:' + SHIFT[x].c + '" class="' + (SHIFT[x].dark ? "dark" : "") + '" aria-pressed="' + (tPaint === x) + '">' + SHIFT[x].name + "</button>").join("") + '</div><p class="xs muted full">Toca los días para pintarlos de ' + SHIFT[tPaint].name.toLowerCase() + ". Si tocas uno que ya está así, vuelve a su turno del ciclo.</p>" : "");
+    $("tDay").hidden = !!tPaint;
     // día seleccionado
     const k = shiftOf(tSel), base = (() => { const o = sh.over[tSel]; delete sh.over[tSel]; const b = shiftOf(tSel); if (o) sh.over[tSel] = o; return b; })();
     let h = '<div class="card-h"><span>' + cap1(DOWL[parse(tSel).getDay()]) + " " + parse(tSel).getDate() + " de " + MONL[parse(tSel).getMonth()] + '</span><span class="pill soft">' + SHIFT[k].name + "</span></div>";
     h += '<div class="tybtns">' + ["M", "T", "N", "S", "L", "V", "AP"].map((x) => '<button type="button" data-tset="' + x + '" style="--c:' + SHIFT[x].c + '" class="' + (SHIFT[x].dark ? "dark" : "") + '" aria-pressed="' + (k === x) + '">' + (x === "AP" ? "As. propios" : SHIFT[x].name) + "</button>").join("") +
       (sh.over[tSel] ? '<button type="button" data-tset="" style="--c:var(--soft)">Volver al ciclo (' + SHIFT[base].name.toLowerCase() + ")</button>" : "") + "</div>";
     const evs = eventsOn(tSel);
-    h += evs.map((e) => '<div class="agev" style="--c:' + (e.kind === "juicio" ? "#6f66c9" : e.kind === "carrera" ? "#f7b46f" : "#c6aff0") + '"><span class="c"></span><span>' + (e.kind === "juicio" ? "Juicio" : e.kind === "carrera" ? "Carrera" : "") + (e.kind ? ": " : "") + esc(e.title) + "<small>" + partTxt(e) + (e.place && e.kind !== "carrera" ? " · " + esc(e.place) : "") + ((e.photos || []).length ? " · " + e.photos.length + (e.photos.length === 1 ? " foto" : " fotos") : "") + '</small></span><button class="x" type="button" data-evdel="' + e.id + '" aria-label="Borrar">' + (delArmed === e.id ? "¿Borrar?" : "✕") + "</button></div>" +
+    h += evs.map((e) => '<div class="agev" style="--c:' + (e.kind === "juicio" ? "#6f66c9" : e.kind === "carrera" ? "#f7b46f" : "#c6aff0") + '"><span class="c"></span><span>' + (e.kind === "juicio" ? "Juicio: " : e.kind === "carrera" ? "Carrera: " : "") + esc(e.title) + "<small>" + partTxt(e) + (e.place && e.kind !== "carrera" ? " · " + esc(e.place) : "") + ((e.photos || []).length ? " · " + e.photos.length + (e.photos.length === 1 ? " foto" : " fotos") : "") + '</small></span><button class="x" type="button" data-evdel="' + e.id + '" aria-label="Borrar">' + (delArmed === e.id ? "¿Borrar?" : "✕") + "</button></div>" +
       (e.kind === "juicio" ? '<div class="thumbs">' + (e.photos || []).map((pid) => '<button type="button" class="thumb" data-pview="' + e.id + "|" + pid + '" aria-label="Ver citación"><img data-pimg="' + pid + '" alt=""></button>').join("") + '<button type="button" class="thumb add" data-tphoto="' + e.id + '">+ Foto</button></div>' : "")).join("");
-    if (tAdd === "carrera") {
-      h += '<label class="field">Lugar<input type="text" id="taTitle" placeholder="Valdemorillo, Pozuelo…"></label><div class="chips">' +
+    if (tAdd === "nota") {
+      h += '<label class="field">Nota<input type="text" id="taTitle" placeholder="3 horas Noia, cumple…"></label>' +
+        '<div class="g2"><label class="field">Hora (opcional)<input type="time" id="taTime"></label><label class="field">Último día (si dura varios)<input type="date" id="taTo" min="' + tSel + '"></label></div>' +
+        '<div class="chips"><button class="btn dark sm" type="button" id="taSave">Guardar</button><button class="btn sm" type="button" id="taCancel">Cancelar</button></div>';
+    } else if (tAdd === "carrera") {
+      h += '<label class="field">Lugar<input type="text" id="taTitle" placeholder="Valdemorillo, Pozuelo…"></label><label class="field">Último día (si dura varios)<input type="date" id="taTo" min="' + tSel + '"></label><div class="chips">' +
         [["m", "Mañana"], ["t", "Tarde"]].map(([k, l]) => '<button type="button" class="chip" data-tpart="' + k + '" aria-pressed="' + (tPart === k) + '">' + l + "</button>").join("") + "</div>" +
         '<div class="chips"><button class="btn dark sm" type="button" id="taSave">Guardar</button><button class="btn sm" type="button" id="taCancel">Cancelar</button></div>';
     } else if (tAdd) {
@@ -1728,7 +1753,7 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
         '<label class="field">Hora<input type="time" id="taTime" value="' + (tAdd === "juicio" ? "09:30" : "09:00") + '"></label><label class="field">' + (tAdd === "juicio" ? "Lugar (opcional)" : "Duración (h)") + '<input type="' + (tAdd === "juicio" ? "text" : "number") + '" id="taExtra" value="' + (tAdd === "juicio" ? "" : "4") + '"></label></div>' +
         (tAdd === "juicio" ? '<label class="photo-pick">Foto de la citación (opcional)<input type="file" id="taFiles" accept="image/*" multiple></label>' : "") +
         '<div class="chips"><button class="btn dark sm" type="button" id="taSave">Guardar</button><button class="btn sm" type="button" id="taCancel">Cancelar</button></div>';
-    } else h += '<div class="chips"><button class="btn sm" type="button" data-tadd="juicio">+ Juicio</button><button class="btn sm" type="button" data-tadd="carrera">+ Carrera</button></div>';
+    } else h += '<div class="chips"><button class="btn sm" type="button" data-tadd="juicio">+ Juicio</button><button class="btn sm" type="button" data-tadd="carrera">+ Carrera</button><button class="btn sm" type="button" data-tadd="nota">+ Nota</button></div>';
     $("tDay").innerHTML = h;
     fillThumbs($("tDay"));
     // contadores del año
@@ -1747,18 +1772,28 @@ dialog.viewer .btn { background: #2b2b2b; color: #fff; box-shadow: none; }
   }
   const shiftChanged = () => { scheduleAll(today()); save(); render(); };
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-tpart],[data-tpick],[data-tset],[data-tadd],[data-tcyc],[data-tcycadd],[data-tcycdel],#taSave,#taCancel,#tPrev,#tNext,#prefShifts");
+    const el = e.target.closest("[data-tpaint],#tPaintBtn,#tNoteBtn,#tCycBtn,[data-tpart],[data-tpick],[data-tset],[data-tadd],[data-tcyc],[data-tcycadd],[data-tcycdel],#taSave,#taCancel,#tPrev,#tNext,#prefShifts");
     if (!el) return;
     const ds = el.dataset;
     if (el.id === "prefShifts") { if (!state.shifts) state.shifts = defaultShifts(); state.shifts.on = !state.shifts.on; shiftChanged(); if (state.shifts.on) toast("Turnos activados. Revisa tu ciclo en la pestaña Turnos."); return; }
     if (el.id === "tPrev" || el.id === "tNext") { tYM = addMonths(tYM, el.id === "tPrev" ? -1 : 1); tSel = tYM === ymOf(today()) ? today() : tYM + "-01"; tAdd = null; renderTurnos(); return; }
     if (ds.tpart) { tPart = ds.tpart; document.querySelectorAll("[data-tpart]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.tpart === tPart)); return; }
+    if (el.id === "tPaintBtn") { tPaint = tPaint ? null : shiftOf(tSel) === "L" ? "M" : shiftOf(tSel); tAdd = null; renderTurnos(); return; }
+    if (ds.tpaint) { tPaint = ds.tpaint; renderTurnos(); return; }
+    if (el.id === "tNoteBtn") { tPaint = null; tAdd = "nota"; renderTurnos(); $("tDay").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("taTitle") && $("taTitle").focus({ preventScroll: true }), 300); return; }
+    if (el.id === "tCycBtn") { $("tCfg").open = true; $("tCfg").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (ds.tpick && tPaint) { const d = ds.tpick, sh = SH(); if (shiftOf(d) === tPaint && sh.over[d]) delete sh.over[d]; else { delete sh.over[d]; if (shiftOf(d) !== tPaint) sh.over[d] = tPaint; } shiftChanged(); return; }
     if (ds.tpick) { tSel = ds.tpick; tAdd = null; delArmed = null; renderTurnos(); return; }
     if (ds.tset != null) { if (ds.tset) SH().over[tSel] = ds.tset; else delete SH().over[tSel]; shiftChanged(); return; }
     if (ds.tadd) { tAdd = ds.tadd; renderTurnos(); setTimeout(() => $("taTitle") && $("taTitle").focus(), 30); return; }
     if (el.id === "taCancel") { tAdd = null; renderTurnos(); return; }
+    if (el.id === "taSave" && tAdd === "nota") { const tx = $("taTitle").value.trim(); if (!tx) { $("taTitle").focus(); return; }
+      const hr = $("taTime").value, to = $("taTo").value > tSel ? $("taTo").value : null;
+      state.events.push({ id: uid(), title: cap1(tx), date: tSel, to, start: hr || "00:00", end: hr ? hhmm(Math.min(toMin(hr) + 60, 1439)) : "23:59", allDay: !hr, weekly: false, until: null, kind: "nota" });
+      const d0 = tSel; tAdd = null; shiftChanged(); toast("Nota apuntada el " + fmt(d0) + (to ? " hasta el " + fmt(to) : "") + "."); return; }
     if (el.id === "taSave" && tAdd === "carrera") { const lugar = $("taTitle").value.trim(); if (!lugar) { $("taTitle").focus(); return; }
-      state.events.push({ id: uid(), title: lugar, date: tSel, start: tPart === "m" ? "08:00" : "15:00", end: tPart === "m" ? "14:00" : "21:00", weekly: false, until: null, kind: "carrera", part: tPart, place: lugar });
+      const to = $("taTo").value > tSel ? $("taTo").value : null;
+      state.events.push({ id: uid(), title: lugar, date: tSel, to, start: tPart === "m" ? "08:00" : "15:00", end: tPart === "m" ? "14:00" : "21:00", weekly: false, until: null, kind: "carrera", part: tPart, place: lugar });
       const d0 = tSel, pt = tPart; tAdd = null; tPart = "m"; shiftChanged(); toast("Carrera en " + lugar + " el " + fmt(d0) + " por la " + (pt === "m" ? "mañana" : "tarde") + "."); return; }
     if (el.id === "taSave") { const ti = $("taTitle").value.trim() || (tAdd === "juicio" ? "Juicio" : "Carrera"), st = $("taTime").value || "09:00", ex = $("taExtra").value;
       const dur = tAdd === "juicio" ? 180 : Math.max(1, +ex || 4) * 60, en = hhmm(Math.min(toMin(st) + dur, 1439));
